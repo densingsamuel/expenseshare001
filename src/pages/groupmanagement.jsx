@@ -1,5 +1,7 @@
-import { useState, useContext } from "react";
-import { GroupContext } from "../context/groupcontext";
+
+import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { setGroups } from "../context/groupSlice";
 
 function GroupManagement({ onClose }) {
     const mockUsers = [
@@ -15,7 +17,10 @@ function GroupManagement({ onClose }) {
     const [groupName, setGroupName] = useState("");
     const [selectedMembers, setSelectedMembers] = useState([]);
     const [searchUser, setSearchUser] = useState("");
-    const { groups, setGroups } = useContext(GroupContext);
+
+    const dispatch = useDispatch();
+    const groups = useSelector((state) => state.groups.groups);
+
     const [nameError, setNameError] = useState("");
     const [memberError, setMemberError] = useState("");
 
@@ -24,6 +29,7 @@ function GroupManagement({ onClose }) {
         user.name.toLowerCase().includes(searchUser.toLowerCase()) ||
         user.email.toLowerCase().includes(searchUser.toLowerCase())
     );
+
     // Select member
     const handleSelectMember = (user) => {
         setSelectedMembers((previousMembers) => {
@@ -47,23 +53,22 @@ function GroupManagement({ onClose }) {
         );
     };
 
-    // Select member
+    // Create group
     const handleCreateGroup = (e) => {
         e.preventDefault();
 
-        // Clear previous errors
         setNameError("");
         setMemberError("");
 
         const trimmedName = groupName.trim();
 
-        // 1. Check empty group name
+        // Check empty group name
         if (trimmedName === "") {
             setNameError("Please enter a group name");
             return;
         }
 
-        // 2. Check duplicate group name
+        // Check duplicate group name
         const alreadyExists = groups.some(
             (group) =>
                 group.name.toLowerCase() === trimmedName.toLowerCase()
@@ -74,13 +79,13 @@ function GroupManagement({ onClose }) {
             return;
         }
 
-        // 3. Check members
+        // Check members
         if (selectedMembers.length === 0) {
             setMemberError("Please select at least one member");
             return;
         }
 
-        // 4. Create group
+        // Create group
         const newGroup = {
             id: Date.now(),
             name: trimmedName,
@@ -88,10 +93,8 @@ function GroupManagement({ onClose }) {
             expenses: []
         };
 
-        setGroups((previousGroups) => [
-            ...previousGroups,
-            newGroup
-        ]);
+        // Update Redux state
+        dispatch(setGroups([...groups, newGroup]));
 
         setGroupName("");
         setSelectedMembers([]);
@@ -130,6 +133,7 @@ function GroupManagement({ onClose }) {
                                 className="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-green-800"
                                 placeholder="Enter group name"
                             />
+
                             {nameError && (
                                 <p className="text-red-500 text-sm mt-1">
                                     {nameError}
@@ -147,9 +151,11 @@ function GroupManagement({ onClose }) {
                                 placeholder="Search users by name or email"
                                 className="w-full border border-gray-300 rounded-md py-2 px-4 focus:outline-none focus:ring-2 focus:ring-green-800"
                             />
-                            {memberError && (<p className="text-red-500 text-sm mt-1">
-                                {memberError}
-                            </p>
+
+                            {memberError && (
+                                <p className="text-red-500 text-sm mt-1">
+                                    {memberError}
+                                </p>
                             )}
 
                             {searchUser.trim() !== "" && (
@@ -227,3 +233,4 @@ function GroupManagement({ onClose }) {
 }
 
 export default GroupManagement;
+

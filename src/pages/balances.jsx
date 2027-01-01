@@ -1,3 +1,4 @@
+
 import Navbar from "../components/navbar";
 import { useNavigate, useParams } from "react-router";
 import { calculateMemberBalances } from "../utils/expense_balance_logic";
@@ -12,13 +13,17 @@ import {
     Users,
     CheckCircle2
 } from "lucide-react";
-import { useContext, useState } from "react";
-import { GroupContext } from "../context/groupcontext";
+import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { addSettlementToGroup } from "../context/groupSlice";
 
 function Balances() {
     const navigate = useNavigate();
     const { groupId } = useParams();
-    const { groups, addSettlementToGroup } = useContext(GroupContext);
+
+    const dispatch = useDispatch();
+    const groups = useSelector((state) => state.groups.groups);
+
     const [isSimplified, setIsSimplified] = useState(false);
     const [simplifiedDebts, setSimplifiedDebts] = useState([]);
 
@@ -31,26 +36,32 @@ function Balances() {
     }
 
     const expenses = group.expenses || [];
+
     const memberBalances = calculateMemberBalances(
         group.members,
         expenses
     );
+
     const debts = calculateDebts(group.members, expenses);
+
     const displayedDebts = isSimplified
         ? simplifiedDebts
         : debts;
+
     const handleSimplifyDebts = () => {
         const result = simplifyDebts(debts);
 
         setSimplifiedDebts(result);
         setIsSimplified(true);
     };
+
     const settlements = group.settlements || [];
 
     const pendingDebts = calculatePendingDebts(
         debts,
         settlements
     );
+
     const handleSettlePayment = (debt) => {
         const amount = Number(
             window.prompt(
@@ -72,7 +83,12 @@ function Balances() {
             amount
         );
 
-        addSettlementToGroup(Number(groupId), newSettlement);
+        dispatch(
+            addSettlementToGroup({
+                groupId: Number(groupId),
+                newSettlement
+            })
+        );
     };
 
     const totalAmount = expenses.reduce(
@@ -130,6 +146,7 @@ function Balances() {
                                 </h2>
                             </div>
                         </div>
+
                         <p className="text-xs text-[#64748B] mt-3">
                             Total money spent by all group members.
                         </p>
@@ -160,12 +177,13 @@ function Balances() {
                                             {member.name}
                                         </h3>
 
-                                        <span className={`text-xs px-3 py-1 rounded-full ${member.balance > 0
-                                            ? "bg-green-100 text-green-700"
-                                            : member.balance < 0
-                                                ? "bg-red-100 text-red-700"
-                                                : "bg-gray-100 text-gray-600"
-                                            }`}>
+                                        <span className={`text-xs px-3 py-1 rounded-full ${
+                                            member.balance > 0
+                                                ? "bg-green-100 text-green-700"
+                                                : member.balance < 0
+                                                    ? "bg-red-100 text-red-700"
+                                                    : "bg-gray-100 text-gray-600"
+                                        }`}>
                                             {member.balance > 0
                                                 ? "Receive"
                                                 : member.balance < 0
@@ -273,7 +291,8 @@ function Balances() {
                                                 </p>
                                             </div>
 
-                                            <button onClick={() => handleSettlePayment(debt)}
+                                            <button
+                                                onClick={() => handleSettlePayment(debt)}
                                                 className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-green-800"
                                             >
                                                 Settle
@@ -317,3 +336,4 @@ function Balances() {
 }
 
 export default Balances;
+

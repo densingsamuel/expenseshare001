@@ -1,19 +1,27 @@
+
 import Navbar from "../components/navbar";
-import { useNavigate } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, Plus, ArrowRightLeft } from "lucide-react";
 import ExpenseCard from "../components/expensecard";
 import { useState } from "react";
 import ExpenseCreation from "../components/expensecreation";
-import { useContext } from "react";
-import { useParams } from "react-router";
-import { GroupContext } from "../context/groupcontext";
+import { useDispatch, useSelector } from "react-redux";
+import {
+    addExpenseToGroup,
+    deleteExpenseFromGroup,
+    updateExpenseInGroup
+} from "../context/groupSlice";
 
 function GroupDetails() {
     const navigate = useNavigate();
+
     const [isExpensePopupOpen, setIsExpensePopupOpen] = useState(false);
     const [editingExpense, setEditingExpense] = useState(null);
+
     const { groupId } = useParams();
-    const { groups, addExpenseToGroup, deleteExpenseFromGroup, updateExpenseInGroup } = useContext(GroupContext);
+
+    const dispatch = useDispatch();
+    const groups = useSelector((state) => state.groups.groups);
 
     const group = groups.find(
         (group) => group.id === Number(groupId)
@@ -33,13 +41,17 @@ function GroupDetails() {
     return (
         <>
             <Navbar />
+
             <div className="min-h-screen bg-background p-6">
-                <button onClick={() => navigate("/dashboard")} className="flex items-center gap-2 text-[#627188] hover:text-green-800 mb-6 ml-10">
+                <button
+                    onClick={() => navigate("/dashboard")}
+                    className="flex items-center gap-2 text-[#627188] hover:text-green-800 mb-6 ml-10"
+                >
                     <ArrowLeft size={18} />
                     <span>Back to Home</span>
                 </button>
-                <div className="bg-white border border-gray-200 rounded-2xl p-6 mx-8">
 
+                <div className="bg-white border border-gray-200 rounded-2xl p-6 mx-8">
                     <div className="flex justify-between items-start gap-6">
                         <div>
                             <h1 className="text-2xl font-bold text-[#1E293B]">
@@ -49,6 +61,7 @@ function GroupDetails() {
                             <p className="text-sm text-[#64748B] mt-2">
                                 {group.members.length} Members
                             </p>
+
                             <div className="flex flex-wrap gap-2 mt-4">
                                 {group.members.map((member) => (
                                     <div
@@ -62,7 +75,6 @@ function GroupDetails() {
                         </div>
 
                         <div className="flex flex-col sm:flex-row gap-3 mt-8">
-
                             <button
                                 onClick={() => setIsExpensePopupOpen(true)}
                                 className="flex items-center justify-center gap-2 bg-primary text-white px-4 py-2.5 rounded-lg hover:bg-green-800"
@@ -71,42 +83,50 @@ function GroupDetails() {
                                 Add Expenses
                             </button>
 
-                            <button onClick={() => navigate(`/group/${groupId}/balances`)} className="flex items-center justify-center gap-2 border border-primary text-primary px-4 py-2.5 rounded-lg hover:bg-green-50">
+                            <button
+                                onClick={() => navigate(`/group/${groupId}/balances`)}
+                                className="flex items-center justify-center gap-2 border border-primary text-primary px-4 py-2.5 rounded-lg hover:bg-green-50"
+                            >
                                 <ArrowRightLeft size={18} />
                                 Who Owes Whom
                             </button>
-
                         </div>
                     </div>
                 </div>
 
                 {/* Expenses Section */}
                 <div className="mt-6 mx-2">
-
-                    {/* Heading Outside the Card */}
                     <h2 className="text-xl font-bold text-[#1E293B] mb-3 ml-9">
                         Expenses
                     </h2>
 
-                    {/* White Expense Card */}
                     <ExpenseCard
                         expenses={expenses}
                         totalAmount={totalAmount}
                         onUpdate={(updatedExpense) =>
-                            updateExpenseInGroup(Number(groupId), updatedExpense)
+                            dispatch(
+                                updateExpenseInGroup({
+                                    groupId: Number(groupId),
+                                    updatedExpense
+                                })
+                            )
                         }
                         onDelete={(expenseId) =>
-                            deleteExpenseFromGroup(Number(groupId), expenseId)
-
+                            dispatch(
+                                deleteExpenseFromGroup({
+                                    groupId: Number(groupId),
+                                    expenseId
+                                })
+                            )
                         }
                         onEdit={(expense) => {
                             setEditingExpense(expense);
                             setIsExpensePopupOpen(true);
                         }}
                     />
-
                 </div>
             </div>
+
             {isExpensePopupOpen && (
                 <ExpenseCreation
                     members={group.members}
@@ -117,16 +137,26 @@ function GroupDetails() {
                     }}
                     onSave={(newExpense) => {
                         if (editingExpense) {
-                            updateExpenseInGroup(Number(groupId), newExpense);
+                            dispatch(
+                                updateExpenseInGroup({
+                                    groupId: Number(groupId),
+                                    updatedExpense: newExpense
+                                })
+                            );
                         } else {
-                            addExpenseToGroup(Number(groupId), newExpense);
+                            dispatch(
+                                addExpenseToGroup({
+                                    groupId: Number(groupId),
+                                    newExpense
+                                })
+                            );
                         }
                     }}
                 />
             )}
-
         </>
     );
 }
 
 export default GroupDetails;
+

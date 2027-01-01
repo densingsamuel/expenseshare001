@@ -10,7 +10,9 @@ function ExpenseCreation({ members, onClose, onSave, existingExpense }) {
     const [selectedParticipants, setSelectedParticipants] = useState(existingExpense?.participants || []);
     const [splitType, setSplitType] = useState(existingExpense?.splitType || "equal");
     const [percentages, setPercentages] = useState(existingExpense?.percentages || {});
+    const [exactAmounts, setExactAmounts] = useState(existingExpense?.exactAmounts || {});
     const [error, setError] = useState("");
+    const [isSaving, setIsSaving] = useState(false);
 
     // Select or unselect participants
     const handleParticipantChange = (memberId) => {
@@ -40,7 +42,11 @@ function ExpenseCreation({ members, onClose, onSave, existingExpense }) {
             return;
         }
 
-        if (!amount || Number(amount) <= 0) {
+        if (
+            !amount ||
+            !Number.isFinite(Number(amount)) ||
+            Number(amount) <= 0
+        ) {
             setError("Please enter a valid amount");
             return;
         }
@@ -65,6 +71,30 @@ function ExpenseCreation({ members, onClose, onSave, existingExpense }) {
                 return;
             }
         }
+        if (splitType === "exact") {
+            const totalExactAmount = selectedParticipants.reduce(
+                (total, memberId) =>
+                    total + Math.round(Number(exactAmounts[memberId] || 0) * 100),
+                0
+            );
+
+            const expenseAmount = Math.round(Number(amount) * 100);
+
+            if (selectedParticipants.some(
+                (memberId) =>
+                    exactAmounts[memberId] === "" ||
+                    exactAmounts[memberId] === undefined ||
+                    Number(exactAmounts[memberId]) < 0
+            )) {
+                setError("Please enter a valid amount for every participant");
+                return;
+            }
+
+            if (totalExactAmount !== expenseAmount) {
+                setError("Exact amounts must add up to the expense amount");
+                return;
+            }
+        }
 
         const newExpense = {
             id: existingExpense ? existingExpense.id : Date.now(),
@@ -73,11 +103,20 @@ function ExpenseCreation({ members, onClose, onSave, existingExpense }) {
             paidBy: paidBy,
             participants: selectedParticipants,
             splitType: splitType,
-            percentages: splitType === "percentage" ? percentages : {}
+            percentages: splitType === "percentage" ? percentages : {},
+            exactAmounts: splitType === "exact" ? exactAmounts : {}
         };
 
-        onSave(newExpense);
-        onClose();
+        try {
+            setIsSaving(true);
+            onSave(newExpense);
+            onClose();
+        } catch (error) {
+            console.error("Error saving expense:", error);
+            setError("Something went wrong while saving the expense.");
+        } finally {
+            setIsSaving(false);
+        }
     };
 
     return (
@@ -219,6 +258,16 @@ function ExpenseCreation({ members, onClose, onSave, existingExpense }) {
                                 >
                                     Percentage
                                 </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setSplitType("exact")}
+                                    className={`py-3 rounded-lg border text-sm font-medium ${splitType === "exact"
+                                        ? "border-primary bg-green-50 text-primary"
+                                        : "border-gray-300 text-[#627188]"
+                                        }`}
+                                >
+                                    Exact Amount
+                                </button>
 
                             </div>
                             {splitType === "percentage" && (
@@ -256,13 +305,49 @@ function ExpenseCreation({ members, onClose, onSave, existingExpense }) {
 
                                 </div>
                             )}
+                            {splitType === "exact" && (
+                                <div className="mt-4 space-y-3">
+                                    {selectedParticipants.map((memberId) => {
+                                        const member = members.find(
+                                            (item) => item.id === memberId
+                                        );
+
+                                        return (
+                                            <div key={memberId}>
+                                                <label className="block text-sm font-medium text-[#1E293B] mb-2">
+                                                    {member.name} Amount (₹)
+                                                </label>
+
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    step="0.01"
+                                                    value={exactAmounts[memberId] || ""}
+                                                    onChange={(e) =>
+                                                        setExactAmounts((previous) => ({
+                                                            ...previous,
+                                                            [memberId]: e.target.value
+                                                        }))
+                                                    }
+                                                    placeholder="Enter exact amount"
+                                                    className="w-full border border-gray-300 rounded-lg px-3 py-2.5 outline-none focus:border-primary"
+                                                />
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
                         </div>
 
-                        {/* Error Message */}
+
                         {error && (
-                            <p className="text-sm text-red-500 mb-4">
-                                {error}
-                            </p>
+                            <div className="flex items-start gap-2 p-3 mb-4 bg-red-50 border border-red-200 rounded-lg">
+                                <X size={18} className="text-red-600 shrink-0 mt-0.5" />
+
+                                <p className="text-sm text-red-700">
+                                    {error}
+                                </p>
+                            </div>
                         )}
                     </div>
                     <div className="flex justify-end gap-3 pt-4 shrink-0">
@@ -279,9 +364,10 @@ function ExpenseCreation({ members, onClose, onSave, existingExpense }) {
 
                             <button
                                 type="submit"
-                                className="px-5 py-2.5 bg-primary text-white rounded-lg hover:bg-green-800"
+                                disabled={isSaving}
+                                className="px-5 py-2.5 bg-primary text-white rounded-lg hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                Save Expense
+                                {isSaving ? "Saving..." : "Save Expense"}
                             </button>
                         </div>
                     </div>

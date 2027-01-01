@@ -32,7 +32,11 @@ export function calculateMemberBalances(members, expenses) {
             if (expense.splitType === "percentage") {
                 share = Math.round(
                     amountInPaise *
-                    Number(expense.percentages[memberId] || 0) / 100
+                    Number(expense.percentages?.[memberId] || 0) / 100
+                );
+            } else if (expense.splitType === "exact") {
+                share = Math.round(
+                    Number(expense.exactAmounts?.[memberId] || 0) * 100
                 );
             } else {
                 share = Math.floor(amountInPaise / participants.length);

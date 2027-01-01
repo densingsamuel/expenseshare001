@@ -22,6 +22,10 @@ export function calculateDebts(members, expenses) {
                     amount *
                     Number((expense.percentages || {})[memberId] || 0) / 100
                 );
+            } else if (expense.splitType === "exact") {
+                share = Math.round(
+                    Number((expense.exactAmounts || {})[memberId] || 0) * 100
+                );
             } else {
                 share = Math.floor(amount / participants.length);
 
